@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>International Aesthetic Dermatology Conference Recommender</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", Roboto, sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e8edf5 100%);
+    color: #1a2332;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+  header {
+    background: linear-gradient(135deg, #2c3e50 0%, #4a5d7e 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 40px 36px;
+    margin-bottom: 28px;
+    box-shadow: 0 8px 24px rgba(44, 62, 80, 0.15);
+  }
+  header h1 { font-size: 28px; margin-bottom: 8px; letter-spacing: -0.3px; }
+  header .subtitle { font-size: 15px; opacity: 0.85; max-width: 720px; }
+  header .stats { display: flex; gap: 32px; margin-top: 24px; flex-wrap: wrap; }
+  header .stat { display: flex; flex-direction: column; }
+  header .stat-num { font-size: 26px; font-weight: 700; }
+  header .stat-label { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .section-title {
+    font-size: 18px; font-weight: 600; margin: 28px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::before {
+    content: ""; width: 4px; height: 18px;
+    background: #4a90e2; border-radius: 2px;
+  }
+
+  .current-conferences {
+    background: white; border-radius: 12px;
+    padding: 20px 24px; margin-bottom: 28px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    border-left: 4px solid #27ae60;
+  }
+  .current-conferences h3 {
+    font-size: 14px; color: #27ae60;
+    margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .current-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .current-tag {
+    background: #e8f5e9; color: #1e7e34;
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 13px; font-weight: 500;
+  }
+
+  .controls {
+    background: white; border-radius: 12px;
+    padding: 20px 24px; margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .search-input {
+    flex: 1; min-width: 220px;
+    padding: 10px 14px; border: 1px solid #dde3eb;
+    border-radius: 8px; font-size: 14px; transition: border 0.15s;
+  }
+  .search-input:focus { outline: none; border-color: #4a90e2; }
+  .select-input {
+    padding: 10px 14px; border: 1px solid #dde3eb;
+    border-radius: 8px; font-size: 14px;
+    background: white; cursor: pointer; min-width: 140px;
+  }
+  .select-input:focus { outline: none; border-color: #4a90e2; }
+
+  .filter-chips {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+  }
+  .chip {
+    padding: 6px 14px; border-radius: 18px;
+    background: #f1f4f8; color: #4a5d7e;
+    font-size: 13px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s;
+    user-select: none;
+  }
+  .chip:hover { background: #e3eaf2; }
+  .chip.active {
+    background: #4a90e2; color: white; border-color: #4a90e2;
+  }
+
+  .result-count { color: #6c7a8e; font-size: 13px; margin-bottom: 14px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: white; border-radius: 12px;
+    padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 1px solid #eaeef3;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex; flex-direction: column; gap: 10px;
+    cursor: pointer;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(44, 62, 80, 0.12);
+    border-color: #4a90e2;
+  }
+  .card-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 10px;
+  }
+  .card-name {
+    font-size: 17px; font-weight: 700;
+    color: #1a2332; line-height: 1.25;
+  }
+  .match-score {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    color: white; padding: 4px 10px;
+    border-radius: 12px; font-size: 11px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .match-score.high { background: linear-gradient(135deg, #27ae60, #16a085); }
+  .match-score.medium { background: linear-gradient(135deg, #4a90e2, #357abd); }
+
+  .card-meta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    font-size: 13px; color: #5a6878;
+  }
+  .meta-item { display: flex; align-items: center; gap: 5px; }
+  .icon { font-size: 14px; opacity: 0.8; }
+
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; padding: 3px 9px;
+    border-radius: 10px; background: #f1f4f8;
+    color: #4a5d7e; font-weight: 500;
+  }
+  .tag.region-eu { background: #e3f2fd; color: #1565c0; }
+  .tag.region-na { background: #fce4ec; color: #c2185b; }
+  .tag.region-ap { background: #fff3e0; color: #e65100; }
+  .tag.region-me { background: #f3e5f5; color: #6a1b9a; }
+  .tag.region-sa { background: #e8f5e9; color: #2e7d32; }
+
+  .card-desc { font-size: 13px; color: #4a5868; line-height: 1.5; }
+  .card-footer {
+    margin-top: auto; padding-top: 12px;
+    border-top: 1px solid #eef1f5;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card-link {
+    color: #4a90e2; text-decoration: none;
+    font-size: 13px; font-weight: 500;
+  }
+  .card-link:hover { text-decoration: underline; }
+  .card-size {
+    font-size: 12px; color: #6c7a8e;
+    background: #f8f9fb; padding: 3px 10px; border-radius: 10px;
+  }
+  .card-details-hint {
+    font-size: 11px; color: #a0aec0;
+    margin-top: 6px; text-align: center;
+  }
+
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: #6c7a8e; background: white; border-radius: 12px;
+  }
+
+  footer {
+    margin-top: 40px; padding: 24px;
+    text-align: center; color: #6c7a8e;
+    font-size: 12px; border-top: 1px solid #dde3eb;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20, 30, 50, 0.6);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 1000;
+    padding: 30px 16px;
+    overflow-y: auto;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    max-width: 820px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    overflow: hidden;
+    animation: slideUp 0.25s ease-out;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .modal-header {
+    padding: 28px 32px 20px;
+    background: linear-gradient(135deg, #2c3e50 0%, #4a5d7e 100%);
+    color: white;
+    position: relative;
+  }
+  .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .modal-subtitle { font-size: 14px; opacity: 0.85; }
+  .modal-meta {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    margin-top: 14px; font-size: 13px;
+  }
+  .modal-meta-item {
+    display: flex; align-items: center; gap: 6px;
+    opacity: 0.9;
+  }
+  .modal-close {
+    position: absolute; top: 18px; right: 18px;
+    background: rgba(255,255,255,0.15);
+    border: none; color: white;
+    width: 34px; height: 34px;
+    border-radius: 50%; cursor: pointer;
+    font-size: 18px; transition: background 0.15s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.3); }
+  .modal-body { padding: 24px 32px 32px; }
+  .detail-section {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eef1f5;
+  }
+  .detail-section:last-child { border-bottom: none; margin-bottom: 0; }
+  .detail-section h4 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #4a90e2;
+    margin-bottom: 10px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .detail-section h4 .num {
+    background: #e3f2fd;
+    color: #1565c0;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .detail-content {
+    font-size: 14px;
+    color: #2d3a4f;
+    line-height: 1.65;
+  }
+  .detail-content ul {
+    margin-left: 18px;
+    margin-top: 4px;
+  }
+  .detail-content li {
+    margin-bottom: 4px;
+  }
+  .price-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .price-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #eef1f5;
+  }
+  .price-table tr:last-child td { border-bottom: none; }
+  .price-table td:first-child { color: #5a6878; }
+  .price-table td:last-child { font-weight: 600; text-align: right; }
+  .contact-box {
+    background: #f8f9fb;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 10px;
+    font-size: 13px;
+    border-left: 3px solid #4a90e2;
+  }
+  .contact-box a { color: #4a90e2; text-decoration: none; }
+  .contact-box a:hover { text-decoration: underline; }
+  .badge-gated {
+    display: inline-block;
+    background: #fff3e0;
+    color: #e65100;
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .badge-public {
+    display: inline-block;
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+
+
+  .tracker-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+  .tracker-table th { background:#f1f4f8; padding:8px 10px; text-align:left; font-weight:600; color:#2d3a4f; border-bottom:2px solid #dde3eb; font-size:12px; }
+  .tracker-table td { padding:7px 10px; border-bottom:1px solid #eef1f5; vertical-align:top; }
+  .tracker-table tr:last-child td { border-bottom:none; }
+  .tracker-table .col-amount { font-weight:600; text-align:right; white-space:nowrap; }
+  .tracker-table .col-krw { font-weight:600; text-align:right; white-space:nowrap; color:#1a73e8; }
+  .tracker-benefits-cell { font-size:11px; color:#6c7a8e; line-height:1.45; max-width:280px; }
+  .tracker-section-box { background:#f8fbff; border-radius:8px; padding:12px 16px; border-left:3px solid #1a73e8; margin-top:4px; font-size:12px; color:#6c7a8e; }
+  .card.has-tracker { border-left: 3px solid #1a73e8; }
+  .match-score.tracker-only { background: linear-gradient(135deg, #1a73e8, #0d47a1); }
+  .tag.tracker-tag { background:#e8f0fe; color:#1a73e8; }
+  @media (max-width: 600px) {
+    header { padding: 28px 22px; }
+    header h1 { font-size: 22px; }
+    .container { padding: 20px 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .modal-header, .modal-body { padding-left: 22px; padding-right: 22px; }
+    .modal-title { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>International Aesthetic Dermatology Conference Recommender</h1>
+  <p class="subtitle">SR Biotek가 참가 중인 5개 학회 외에 검토해볼 만한 글로벌 미용·에스테틱 더마톨로지 학회를 한눈에 비교하고 선별할 수 있는 페이지입니다. <b>각 카드를 클릭하면 2025년 데이터·참가자·가격 정보가 펼쳐집니다.</b></p>
+  <div class="stats">
+    <div class="stat"><span class="stat-num" id="totalCount">0</span><span class="stat-label">추천 학회</span></div>
+    <div class="stat"><span class="stat-num">5</span><span class="stat-label">현재 참가 학회</span></div>
+    <div class="stat"><span class="stat-num">5</span><span class="stat-label">대륙 커버</span></div>
+    <div class="stat"><span class="stat-num">2026-27</span><span class="stat-label">기간</span></div>
+  </div>
+</header>
+
+<div class="current-conferences">
+  <h3>✓ 현재 참가 중인 학회</h3>
+  <div class="current-tags">
+    <span class="current-tag">AMWC Monaco</span>
+    <span class="current-tag">AMWC Southeast Asia</span>
+    <span class="current-tag">IMCAS World Congress</span>
+    <span class="current-tag">IMCAS Asia</span>
+    <span class="current-tag">Dubai Derma</span>
+  </div>
+</div>
+
+<div class="section-title">추천 학회 탐색 — 카드를 클릭해서 상세보기</div>
+
+<div class="controls">
+  <div class="controls-row">
+    <input type="text" id="search" class="search-input" placeholder="🔍 학회명, 도시, 키워드로 검색...">
+    <select id="sortBy" class="select-input">
+      <option value="match">매칭도순</option>
+      <option value="date">날짜순</option>
+      <option value="size">규모순</option>
+      <option value="name">이름순</option>
+    </select>
+  </div>
+  <div class="filter-chips" id="regionChips">
+    <span class="chip active" data-filter="region" data-value="all">전체 지역</span>
+    <span class="chip" data-filter="region" data-value="EU">유럽</span>
+    <span class="chip" data-filter="region" data-value="NA">북미</span>
+    <span class="chip" data-filter="region" data-value="AP">아시아 태평양</span>
+    <span class="chip" data-filter="region" data-value="ME">중동/아프리카</span>
+    <span class="chip" data-filter="region" data-value="SA">중남미</span>
+  </div>
+  <div class="filter-chips" id="typeChips">
+    <span class="chip active" data-filter="type" data-value="all">전체 유형</span>
+    <span class="chip" data-filter="type" data-value="academic">학술 학회</span>
+    <span class="chip" data-filter="type" data-value="trade">트레이드쇼/엑스포</span>
+    <span class="chip" data-filter="type" data-value="hybrid">하이브리드</span>
+  </div>
+  <div class="filter-chips" id="priceChips">
+    <span class="chip active" data-filter="price" data-value="all">전체 가격공개</span>
+    <span class="chip" data-filter="price" data-value="public">가격 공개</span>
+    <span class="chip" data-filter="price" data-value="gated">가격 비공개</span>
+  </div>
+</div>
+
+<div class="result-count" id="resultCount"></div>
+
+<div class="grid" id="grid"></div>
+
+<footer>
+  데이터 기준: 2026년 5월 · 가격은 환율·연도에 따라 변동 가능 · 정확한 견적은 각 학회 sponsorship 담당자에게 문의 권장
+</footer>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <button class="modal-close" id="modalClose">×</button>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-subtitle" id="modalSubtitle"></div>
+      <div class="modal-meta" id="modalMeta"></div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const conferences = [
+  {
+    name: "AAD Annual Meeting",
+    fullName: "American Academy of Dermatology Annual Meeting",
+    date: "2027-03-19",
+    dateLabel: "2027.03.19 – 03.23",
+    city: "San Francisco, USA",
+    region: "NA", regionLabel: "북미",
+    size: 20301, sizeLabel: "20,301 명 (2025)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["Medical+Aesthetic", "북미 No.1", "글로벌 KOL"],
+    desc: "북미 최대 더마톨로지 학회. 미국 시장 진출 및 KOL 네트워킹에 핵심.",
+    match: "high", matchLabel: "매칭 95%",
+    url: "https://www.aad.org/member/meetings-education/am27",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>20,301명</b> (2025년 Orlando, 역대 최대) — 2024년 19,828명에서 증가<br>• 의료진(Medical) 9,918명<br>• 레지던트 2,700+명<br>• 비의료(Non-medical) 2,586명<br>• Exhibitor 스태프 7,300+명 별도",
+      exhibitors: "<b>428개사 출전 (2025)</b><br>카테고리: 제약, 의료기기, 에너지기반 미용 디바이스, 스킨케어, 진단, EHR/프랙티스 매니지먼트",
+      visitor: "보드 인증 피부과 전문의, 레지던트, PA/NP가 주축. 미국 기반이 강하지만 글로벌 피부과의도 참석. 에스테티션 비중은 낮음(회원제 학회).",
+      pricing: {
+        type: "공개",
+        items: [
+          ["기본 부스 단가", "USD $45 / sq ft"],
+          ["10×10 부스 (100 sqft)", "약 USD $4,500"],
+          ["강연/스폰서십", "비공개 — prospectus 요청"]
+        ]
+      },
+      contact: "Exhibitor Prospectus PDF: <a href='https://assets.ctfassets.net/1ny4yoiyrqia/5AlHZzT4DtZyzC5qvhS23g/29e01c1309bc58c43ca3b37eafcdea16/AAD-AM25-Technical-Exhibitor-Prospectus.pdf' target='_blank'>다운로드</a><br>Exhibitor portal: <a href='https://www.aad.org/exhibitor-reg' target='_blank'>aad.org/exhibitor-reg</a>"
+    }
+  },
+  {
+    name: "EADV Congress",
+    fullName: "European Academy of Dermatology and Venereology Congress",
+    date: "2026-09-30",
+    dateLabel: "2026.09.30 – 10.03",
+    city: "Vienna, Austria",
+    region: "EU", regionLabel: "유럽",
+    size: 20000, sizeLabel: "20,000+ 명 (2025)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["유럽 No.1", "Medical+Aesthetic", "100+개국"],
+    desc: "유럽 최대 더마톨로지 학회. IMCAS·AMWC와 함께 유럽 시장 트라이앵글 완성.",
+    match: "high", matchLabel: "매칭 94%",
+    url: "https://eadv.org/congress/",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>20,000+명 (2025년 Paris, 역대 최대)</b><br>• 100+개국 참가<br>• 180+ 학술 세션, 600+ 연자",
+      exhibitors: "<b>130+개사</b> · 전시구역 15,255 m² (Pavilion 7.2.2)<br>카테고리: 제약(건선·아토피 생물학적 제제 중심), 의료기기, 미용 디바이스, 스킨케어, 진단",
+      visitor: "피부과·성병학 전문의, 연구자, 헬스시스템 임원, 제약 전문가, 규제기관. 시니어/의사결정권자 비중 높음. 유럽 기반 + 글로벌 참가.",
+      pricing: {
+        type: "공개",
+        items: [
+          ["엔트리 모듈 부스 (9 sqm~)", "EUR €4,000부터"],
+          ["부스 사이즈 옵션", "9 sqm ~ 150 sqm"],
+          ["프리미엄/커스텀 패키지", "비공개 — prospectus 요청"]
+        ]
+      },
+      contact: "Industry 페이지: <a href='https://eadv.org/congress/industry/exhibition/' target='_blank'>eadv.org/congress/industry/exhibition</a><br>EADV 공식 사이트 문의 폼"
+    }
+  },
+  {
+    name: "WCD 2027 Guadalajara",
+    fullName: "26th World Congress of Dermatology",
+    date: "2027-06-21",
+    dateLabel: "2027.06.21 – 06.26",
+    city: "Guadalajara, Mexico",
+    region: "SA", regionLabel: "중남미",
+    size: 13000, sizeLabel: "12,000-15,000 명 추정",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["4년마다 개최", "중남미 진입", "ILDS 공식"],
+    desc: "ILDS 주관, 4년에 한 번 열리는 세계 최대 더마톨로지 컨그레스. 중남미 시장 황금 기회.",
+    match: "high", matchLabel: "매칭 92%",
+    url: "https://www.wcd2027guadalajara.org/",
+    pricePublic: false,
+    trackerKey: "WCD 2027",
+    detail: {
+      attendance: "<b>2027년 개최 — 예상치만 존재</b><br>• 역사적 평균: 12,000-15,000명 (Singapore 2023 기준 11,000+명)<br>• 100+개국 피부과 전문의",
+      exhibitors: "주요 스폰서 사전 배정 진행 중 (2024.09 시작). 수요가 매우 높음.<br>예상 카테고리: 제약, 디바이스, 미용, 스킨케어 (피부과 전반)",
+      visitor: "전세계 피부과 전문의 중심 — 4년 만의 글로벌 모임. 멕시코 개최로 중남미 비중 강화 예상.",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — prospectus 요청"],
+          ["Exhibitor 최종 결제 마감", "2026.10"]
+        ]
+      },
+      contact: "스폰서십 이메일: <a href='mailto:wcd2027sponsor@thetriumph.com'>wcd2027sponsor@thetriumph.com</a><br>공식 사이트: <a href='https://www.wcd2027guadalajara.org/' target='_blank'>wcd2027guadalajara.org</a>"
+    }
+  },
+  {
+    name: "5CC World Congress",
+    fullName: "5-Continent Congress",
+    date: "2026-09-24",
+    dateLabel: "2026.09.24 – 09.26",
+    city: "Madrid, Spain",
+    region: "EU", regionLabel: "유럽",
+    size: 1500, sizeLabel: "500-1,500 명 (부티크)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["Aesthetic 특화", "디스트리뷰터 100+", "프리미엄 부티크"],
+    desc: "에너지 기반 디바이스·인젝터블·재생 미용 특화. AMWC와 톤이 유사한 부티크 컨그레스.",
+    match: "high", matchLabel: "매칭 93%",
+    url: "https://www.5-cc.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025년 Lisbon: 500명 부티크 캡</b><br>• 1,500+명이 exhibition hall 방문<br>• 85개국 참가 — 'Five Continent' 명칭에 부합",
+      exhibitors: "<b>80개사 (2024 매진)</b><br>• 300+ C-suite/디렉터급 reps<br>• 100+ 디스트리뷰터 동행<br>카테고리: 에스테틱·메디컬 더마톨로지 디바이스 중심, 미용 특화도 높음",
+      visitor: "피부과 + 미용의학 의사. <b>디스트리뷰터가 적극 참석 — SR Biotek의 디스트리뷰션 딜에 매우 적합</b>",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 프리미엄 부티크"],
+          ["가격대 추정", "AMWC급 또는 그 이상"]
+        ]
+      },
+      contact: "<a href='mailto:joana_gillner@logi-vent.de'>joana_gillner@logi-vent.de</a><br>공식 사이트: <a href='https://www.5-cc.com/' target='_blank'>5-cc.com</a>"
+    }
+  },
+  {
+    name: "ASDS Annual Meeting",
+    fullName: "American Society for Dermatologic Surgery",
+    date: "2026-11-05",
+    dateLabel: "2026.11.05 – 11.08",
+    city: "San Diego, USA",
+    region: "NA", regionLabel: "북미",
+    size: 1580, sizeLabel: "~1,580명 (2025)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["Procedural focus", "Injectables/Lasers", "구매의향 84%"],
+    desc: "시술 중심 더마톨로지 학회. 레이저·필러·보톡스 등 procedural aesthetic 분야 미국 KOL 집결.",
+    match: "high", matchLabel: "매칭 90%",
+    url: "https://www.asds.net/medical-professionals/annual-meeting",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>2025년 Chicago: 1,249명 + faculty 331명 = ~1,580명</b><br>• 93개 교육 세션, 188개 video oral abstracts<br>• 미국 중심 (국제 비중 낮음)",
+      exhibitors: "<b>100+개사 (2025)</b><br>카테고리: 에너지기반 미용 디바이스(레이저·RF·인젝터블), 스킨케어, 프랙티스 솔루션 — 미용 디바이스 핵심 타겟",
+      visitor: "<b>더마톨로직 외과의(미용 + Mohs), 레지던트, PA/NP</b><br>• <b>84%가 부스 방문 후 구매 의향 증가</b><br>• <b>79%가 exhibit hall에 3시간 이상 체류</b><br>구매의향 매우 높음 — 미용 디바이스에 최적",
+      pricing: {
+        type: "일부 공개",
+        items: [
+          ["부스 가격", "비공개 — prospectus 요청"],
+          ["Industry-Supported Education Session", "USD $25,000 / 세션 (Hot Topic)"],
+          ["스폰서십 등급", "Diamond / Platinum / Gold / Silver / Bronze"]
+        ]
+      },
+      contact: "<a href='mailto:exhibits@asds.net'>exhibits@asds.net</a><br>Prospectus PDF: <a href='https://www.asds.net/Portals/0/PDF/AM25_ExhibitProspectus.FINAL.pdf' target='_blank'>다운로드</a><br>Sponsorship gallery: <a href='https://fp37.a2zinc.net/clients/asds/asds2025/public/sponsorshipgallery.aspx' target='_blank'>온라인 갤러리</a>"
+    }
+  },
+  {
+    name: "Vegas Cosmetic Surgery",
+    fullName: "Vegas Cosmetic Surgery & Aesthetic Dermatology",
+    date: "2026-05-28",
+    dateLabel: "2026.05.28 – 05.30",
+    city: "Las Vegas, USA",
+    region: "NA", regionLabel: "북미",
+    size: 2250, sizeLabel: "~2,000-2,500명",
+    type: "hybrid", typeLabel: "하이브리드",
+    tags: ["Multispecialty", "Live cadaver", "Med spa"],
+    desc: "성형외과·더마톨로지·메드스파 멀티스페셜티 컨그레스. 미국 시장 진입에 효과적.",
+    match: "high", matchLabel: "매칭 89%",
+    url: "https://vegascosmeticsurgery.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025년 Fontainebleau Las Vegas: ~2,000-2,500명 (역사 평균)</b><br>• 미국 중심 + 국제 성형외과/피부과<br>• Informa Markets 운영",
+      exhibitors: "<b>100+개사 (일반적)</b><br>카테고리: 미용 디바이스, 인젝터블, 스킨케어, 성형외과 제품 — 멀티스페셜티 미용 포커스",
+      visitor: "성형외과, 피부과, 안면성형, 안과성형, 미용의학, 메드스파 스태프. 코스메틱 외과 비중 강함.",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["10×10 부스 기본 패키지", "Exhibitor reg 2개 + Attendee reg 5개 포함"],
+          ["추가 등록", "USD $350"],
+          ["풀 부스 가격", "비공개 — prospectus 요청"],
+          ["스폰서십", "맞춤형 (스피커·워크샵·디지털 광고·브랜딩)"]
+        ]
+      },
+      contact: "Exhibitor 정보: <a href='https://www.vegascosmeticsurgery.com/en/exhibit/why-exhibit.html' target='_blank'>vegascosmeticsurgery.com/exhibit</a><br>운영: Informa Markets (The Aesthetic Show와 동일 모기업)"
+    }
+  },
+  {
+    name: "The Aesthetic Show",
+    fullName: "The Aesthetic Show",
+    date: "2026-06-25",
+    dateLabel: "2026.06.25 – 06.28",
+    city: "Las Vegas, USA",
+    region: "NA", regionLabel: "북미",
+    size: 2000, sizeLabel: "2,000+ 명 (2025)",
+    type: "hybrid", typeLabel: "하이브리드",
+    tags: ["Sales 88%", "Multispecialty", "$20M 매출"],
+    desc: "19년 역사의 미국 대표 에스테틱 컨퍼런스. 부스에서 직접 매출 발생률 88%.",
+    match: "high", matchLabel: "매칭 88%",
+    url: "https://www.aestheticshow.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025년 Wynn Las Vegas: 2,000+ 명</b><br>• 미국 중심, 멀티스페셜티 미용의학<br>• Informa Markets 운영",
+      exhibitors: "<b>175+개사 (2025), 90+ faculty</b><br>카테고리: 미용 디바이스(레이저·RF·마이크로니들·바디 컨투어링), 인젝터블, 스킨케어 브랜드, 메드스파 테크, 프랙티스 매니지먼트",
+      visitor: "<b>메드스파 오너, 성형외과, 피부과, 미용의, 너스 인젝터, 프랙티스 스태프</b><br>• <b>88%가 부스에서 onsite 매출 클로징</b><br>• <b>91%가 쇼 후 구매</b><br>• 2023년 ~$20M 총 매출 발생<br>커머셜·구매의향 가장 높은 미국 학회",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스 가격", "비공개 — prospectus 요청"],
+          ["추가 스태프 뱃지", "USD $350"]
+        ]
+      },
+      contact: "Sales: Mindy Millat / Nydia Houck<br>전화: +1 (949) 830-5409 (대표: 866-985-3123)<br>문의: <a href='https://www.aestheticshow.com/en/exhibit/why-exhibit.html' target='_blank'>aestheticshow.com/exhibit</a>"
+    }
+  },
+  {
+    name: "ASLMS Annual Conference",
+    fullName: "American Society for Laser Medicine and Surgery",
+    date: "2026-05-07",
+    dateLabel: "2026.05.07 – 05.10",
+    city: "Savannah, USA",
+    region: "NA", regionLabel: "북미",
+    size: 1374, sizeLabel: "1,374명 (2024)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["Laser/EBD 특화", "MD/DO 51%", "투명 가격"],
+    desc: "레이저·에너지 기반 디바이스 분야 미국 최대 학회. 디바이스 제조사라면 필수.",
+    match: "medium", matchLabel: "매칭 85%",
+    url: "https://www.aslms.org/for-professionals/annual-conference",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>2024년: 1,374명 (참가자 861 + exhibit-hall 513)</b><br>• <b>51% MD/DO 의사</b><br>• 전공: 더마톨로지 463, 미용 284, 연구 70, 성형외과 62, 레이저 안전 42",
+      exhibitors: "에너지기반 디바이스, 광역학 치료, 비외과 타이트닝/지방감소, 코스메틱, 스킨케어 기업이 주력",
+      visitor: "<b>40%가 최종 의사결정권자</b>, 그 중 <b>55%가 연 $100,000+ 예산 보유</b> — 구매력 매우 높음",
+      pricing: {
+        type: "공개 (투명)",
+        items: [
+          ["10×10 (100 sq ft) 인라인", "$4,000 (조기) / $4,400 / $4,800 (마감)"],
+          ["10×20 인라인", "$8,000 / $8,800 / $9,600"],
+          ["10×30 인라인", "$12,000 / $13,200 / $14,400"],
+          ["20×20 아일랜드", "$17,200 / $18,800 / $20,400"],
+          ["20×30 아일랜드", "$25,200 / $27,600 / $30,000"],
+          ["단가", "$40–48 / sq ft"],
+          ["코너 프리미엄", "+$300 (아일랜드 코너 4개 +$1,200)"],
+          ["뱃지", "100 sq ft 당 2개 제공"],
+          ["스폰서십·강의", "Exhibitor만 접근 가능 — 별도 문의"]
+        ]
+      },
+      contact: "<a href='mailto:industry@aslms.org'>industry@aslms.org</a><br>Jackie Matthiae · +1-715-845-9283"
+    }
+  },
+  {
+    name: "ISAPS World Congress",
+    fullName: "International Society of Aesthetic Plastic Surgery",
+    date: "2026-10-27",
+    dateLabel: "2026.10.27 – 10.31",
+    city: "Cancún, Mexico",
+    region: "SA", regionLabel: "중남미",
+    size: 3000, sizeLabel: "3,000+명 / 80+개국",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["성형외과 중심", "Asian Aesthetics 테마", "투명 가격"],
+    desc: "성형외과 글로벌 컨그레스. 2026 'Asian Aesthetics' 테마 + 중남미 진입 기회.",
+    match: "medium", matchLabel: "매칭 82%",
+    url: "https://www.isaps.org/education/events/world-congress-2026-cancun/",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>역사적 3,000+ 명 / 80+개국</b><br>• 세계 최대 미용 성형외과 컨그레스<br>• 2026 Cancun에 'Asian Aesthetics' 포커스 테마",
+      exhibitors: "<b>주요 출전사:</b> Allergan, Galderma, Alma Lasers, Apyx, AccuVein, Hans Biomed, Arbrea Labs 등<br>풀 메디컬 에스테틱 에코시스템",
+      visitor: "보드 인증 성형외과의(ISAPS 회원), 레지던트, 펠로우, 산업계. 글로벌 스코프",
+      pricing: {
+        type: "공개 (투명)",
+        items: [
+          ["Linear 12 sqm (1면 오픈)", "$8,900 (early)"],
+          ["Linear 18 sqm", "$13,500"],
+          ["Linear 27 sqm", "$22,275"],
+          ["Linear 36 sqm", "$29,700"],
+          ["Corner 12 sqm (2면)", "$9,790"],
+          ["Corner 36 sqm", "$32,670"],
+          ["Peninsular 18 sqm (3면)", "$16,355"],
+          ["Small pod 6 sqm / 9 sqm", "$4,450 / $6,750"],
+          ["스폰서십 패키지", ""],
+          ["• Blue Diamond", "$100,000"],
+          ["• Diamond", "$75,000"],
+          ["• Ruby", "$55,000"],
+          ["• Emerald", "$35,000"],
+          ["• Sapphire", "$20,000"],
+          ["Lunch Symposium", "~$30,000"],
+          ["Workshop room (풀데이)", "$15,000"],
+          ["부스 내 15분 발표", "$2,000"]
+        ]
+      },
+      contact: "Ms. Mae McColl · <a href='mailto:industryrelations@isaps.org'>industryrelations@isaps.org</a> · +44 (0)20 7038 7814 ext.807<br>Prospectus PDF: <a href='https://www.isaps.org/media/etrhfwiz/isaps_cancun_exhibitor_sponsor_prospectus.pdf' target='_blank'>다운로드</a>"
+    }
+  },
+  {
+    name: "FACE Conference",
+    fullName: "Facial Aesthetic Conference and Exhibition",
+    date: "2026-06-26",
+    dateLabel: "2026.06.26 – 06.27",
+    city: "London, UK",
+    region: "EU", regionLabel: "유럽",
+    size: 2000, sizeLabel: "2,000+명",
+    type: "hybrid", typeLabel: "하이브리드",
+    tags: ["UK 진출", "Facial aesthetic", "Minimally invasive"],
+    desc: "영국 No.1 페이셜 에스테틱 컨퍼런스. UK·EU 인젝터 시장 진입에 효과적.",
+    match: "high", matchLabel: "매칭 87%",
+    url: "https://www.faceconference.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025: 2,000+명</b><br>• 전시구역 2,000 sqm, 5개 컨퍼런스 시어터<br>• 40+시간 컨퍼런스, 180+ scientific presentations, 150+ speakers",
+      exhibitors: "<b>100+ 브랜드</b><br>카테고리: 비외과/최소침습 미용 의학에 집중 — 인젝터블, 디바이스, 스킨케어",
+      visitor: "닥터, 너스, 클리닉 오너, 미용의학 전문가 — UK 최고의 비외과 미용 컨퍼런스",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 폼 요청"],
+          ["참고: 제3자 빌더 견적", "€5,500-€11,000 (build only, 공간 별도)"]
+        ]
+      },
+      contact: "공식 문의: <a href='https://www.faceconference.com/en/exhibit/sponsorship-opportunities.html' target='_blank'>faceconference.com/exhibit/sponsorship</a>"
+    }
+  },
+  {
+    name: "AIME Paris",
+    fullName: "Aesthetic Innovation and Medical Excellence",
+    date: "2026-06-18",
+    dateLabel: "2026.06.18 – 06.19",
+    city: "Paris, France",
+    region: "EU", regionLabel: "유럽",
+    size: 2053, sizeLabel: "2,053명 (2025)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["AI 진단", "Regenerative", "275 conferences"],
+    desc: "IMCAS와 유사한 톤의 파리 학회. 비침습부터 외과 기법, AI 진단까지 포괄.",
+    match: "medium", matchLabel: "매칭 80%",
+    url: "https://www.aimecongress.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025: 2,053명</b><br>• 160 speakers · 275 conferences",
+      exhibitors: "<b>85개사 (2025)</b><br>카테고리: 미용의학·성형 산업, 더모코스메틱, 재생의학 디바이스",
+      visitor: "미용의·GP·피부과·ENT·부인과·안티에이징·안과의·코스메톨로지스트, 성형외과·악안면·경부·피부과·안과성형외과의, 에스테틱 어시스턴트·물리치료사·정형외과·간호사·조산사, 산업 스폰서·클리닉 오너",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 폼 요청"]
+        ]
+      },
+      contact: "Exhibitor 폼: <a href='https://www.aimecongress.com/exhibitor-form' target='_blank'>aimecongress.com/exhibitor-form</a>"
+    }
+  },
+  {
+    name: "BCAM Conference",
+    fullName: "British College of Aesthetic Medicine",
+    date: "2026-05-02",
+    dateLabel: "2026.05.02",
+    city: "London, UK",
+    region: "EU", regionLabel: "유럽",
+    size: 300, sizeLabel: "~300명 (2024)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["UK 닥터 진입", "TED-x 형식", "25주년"],
+    desc: "영국 에스테틱 메디슨 의사 협회. UK 임상의 네트워크 구축에 적합.",
+    match: "medium", matchLabel: "매칭 72%",
+    url: "https://bcam.ac.uk/events/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2024: ~300+ 명 (Church House, Westminster)</b><br>• 2025년 데이터 미공개 (2025.10.11 개최)<br>• 단일 트랙, TED-x 형식, ~8 CPD 포인트",
+      exhibitors: "Headline Sponsors + Platinum Sponsors 등급 (전체 출전사 수 비공개)",
+      visitor: "<b>BCAM 회원 — 미용의학 의사·치과의 (UK 중심)</b><br>국제 참가자 일부",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["스폰서십", "비공개 — prospectus 요청"],
+          ["등급", "Headline / Platinum"]
+        ]
+      },
+      contact: "<a href='mailto:info@bcam.ac.uk'>info@bcam.ac.uk</a><br>공식: <a href='https://bcam.ac.uk/contact.aspx' target='_blank'>bcam.ac.uk/contact</a>"
+    }
+  },
+  {
+    name: "BAAPS & ESAPS",
+    fullName: "British Association of Aesthetic Plastic Surgeons + European Soc.",
+    date: "2026-10-01",
+    dateLabel: "2026.10.01 – 10.03",
+    city: "London, UK",
+    region: "EU", regionLabel: "유럽",
+    size: 400, sizeLabel: "350-450명 (외과의 중심)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["UK+EU 성형외과", "Joint congress", "2025 SOLD OUT"],
+    desc: "영국 BAAPS와 유럽 ESAPS 공동 개최. 외과 중심 — 매우 매진율 높음.",
+    match: "medium", matchLabel: "매칭 75%",
+    url: "https://baaps.org.uk/asm/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2024: 350+ 성형외과의 + 30 exhibitors</b><br>• 2023: 320+ 외과의 + 50 미용 너스 + 50 프랙티스 스태프 + 20 exhibitors<br>• <b>2025 (Oct 2-3, Kings Place): exhibitor hall SOLD OUT 확정</b>",
+      exhibitors: "<b>~30개사 (매진)</b><br>카테고리: 가슴 임플란트(Sebbin, GC Aesthetics 등), 외과 기구·소모품, 디바이스, 마케팅/프랙티스 서비스",
+      visitor: "거의 전부 보드인증 성형외과의(BAAPS 회원) + 미용 너스 + 프랙티스 스태프. 매우 타겟화된 외과 청중 (FACE/BCAM보다 디바이스-에스테티션 믹스 적음)",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 2024·2025 매진. 공급 매우 제한"]
+        ]
+      },
+      contact: "<a href='mailto:info@baaps.org.uk'>info@baaps.org.uk</a><br>Megan: +44 7713 198413 / BAAPS Office: +44 2074 301840<br>Exhibiting: <a href='https://baaps.org.uk/asm/exhibiting/default.aspx' target='_blank'>baaps.org.uk/asm/exhibiting</a>"
+    }
+  },
+  {
+    name: "KOREADERMA",
+    fullName: "Korea Dermatology Symposium",
+    date: "2026-12-11",
+    dateLabel: "2026.12.11 – 12.13",
+    city: "Seoul, Korea",
+    region: "AP", regionLabel: "아시아 태평양",
+    size: 294, sizeLabel: "~294명 (2024)",
+    type: "academic", typeLabel: "학술 학회",
+    tags: ["국내 KOL", "Aesthetic 특화", "AKD 주관"],
+    desc: "한국 대표 미용 더마톨로지 심포지엄. 국내 본진이자 아시아 KOL 연결 거점.",
+    match: "high", matchLabel: "매칭 91%",
+    url: "https://www.koreaderma.org/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2024 (가장 최근 공개): ~294명, 88 speakers</b><br>• 2025 데이터 미공개 (2025.10.31~11.02 COEX Magok 개최)<br>• 심포지엄 형식 (대형 트레이드쇼 아님)",
+      exhibitors: "비공개 — 심포지엄 스타일 (스폰서 중심)",
+      visitor: "<b>피부과 전문의 중심, 한국피부과의사회(AKD) 주관</b><br>HCP 비중 매우 높음 — 국내 KOL에 강력한 영향력",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 사무국 문의"]
+        ]
+      },
+      contact: "공식: <a href='https://www.koreaderma.org/' target='_blank'>koreaderma.org</a><br>Instagram: @koreaderma_official"
+    }
+  },
+  {
+    name: "K-Beauty Expo Korea",
+    fullName: "K-Beauty Expo Korea (KINTEX)",
+    date: "2026-10-15",
+    dateLabel: "2026.10.15 – 10.17",
+    city: "Goyang, Korea",
+    region: "AP", regionLabel: "아시아 태평양",
+    size: 50000, sizeLabel: "5만+ 바이어",
+    type: "trade", typeLabel: "트레이드쇼/엑스포",
+    tags: ["KOTRA 지원", "수출 미팅", "2025 매진"],
+    desc: "한국 최대 뷰티 엑스포. 글로벌 디스트리뷰터·바이어 미팅에 효과적.",
+    match: "medium", matchLabel: "매칭 78%",
+    url: "https://kbeautyexpo.com/",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>2025: 전 부스 매진 (KOTRA 지원 B2B)</b><br>국제 바이어 유치 프로그램 운영",
+      exhibitors: "<b>카테고리:</b> 코스메틱, 스킨케어, 뷰티 디바이스, 패키징, 살롱 제품. 국제 인증 전시회",
+      visitor: "KOTRA 바이어(글로벌 디스트리뷰터·임포터), 일반 바이어, 뷰티 전문가, 리테일러 — B2B 포커스",
+      pricing: {
+        type: "부분 공개",
+        items: [
+          ["부스 단위", "9 ㎡ (3m × 3m)"],
+          ["옵션", "Space Only / Shell Scheme / Premium Shell Scheme"],
+          ["Early-bird 할인", "USD $200/부스 (2026.03.31 까지)"],
+          ["2025 returning exhibitor", "USD $200/부스 할인"],
+          ["인스타 마케팅 할인", "USD $100/부스"],
+          ["VAT", "10% (외국기업, 33개국 면제)"],
+          ["산업 추정 (9㎡ shell)", "약 USD $2,500-3,500"]
+        ]
+      },
+      contact: "<a href='mailto:kbeautyexpo@kintex.com'>kbeautyexpo@kintex.com</a><br>Tel: +82-31-995-8848 / 8853 / 8855 / 8859 / 8844"
+    }
+  },
+  {
+    name: "China Beauty Expo (CBE)",
+    fullName: "China Beauty Expo Shanghai",
+    date: "2026-05-12",
+    dateLabel: "2026.05.12 – 05.14",
+    city: "Shanghai, China",
+    region: "AP", regionLabel: "아시아 태평양",
+    size: 432000, sizeLabel: "432,000+ (2025)",
+    type: "trade", typeLabel: "트레이드쇼/엑스포",
+    tags: ["중국 시장", "B2B 대형", "30주년"],
+    desc: "중국 시장 진입을 위한 No.1 B2B 뷰티 엑스포. Aesthetic device·스킨케어 모두 적합.",
+    match: "high", matchLabel: "매칭 86%",
+    url: "https://www.chinabeautyexpo.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025 (30주년): 432,000+ 전문 방문객, 514,600+ 총 방문수, 100+개국</b><br>• 전시면적 232,000 m²<br>• 테마: 'Sharing of Global Resources'",
+      exhibitors: "<b>3,200+ 출전사, 40+개국, 10,000+ 브랜드</b><br>카테고리: 스킨케어, 메이크업, 향수, 퍼스널케어, 베이비케어, 미용 디바이스, 네일/래쉬, 헤어케어, 오랄 뷰티 서플먼트, OEM/ODM, 패키징, 원료, 코스메틱 머신",
+      visitor: "디스트리뷰터, 에이전트, 도매상, 리테일러, 살롱 오너, e-commerce 바이어. <b>주요 그룹: Shiseido, LG, Proya, Shanghai Jahwa, Chando, Pechoin 등</b><br>일반 소비자 티켓 RMB 100 (HCP 적음 — 상업 중심)",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스 단위", "6 ㎡"],
+          ["산업 참고 (raw space)", "~$350-500 / ㎡"],
+          ["산업 참고 (shell scheme 6㎡)", "~$3,500-5,000"]
+        ]
+      },
+      contact: "Informa Markets / BMC Baiwen Exhibition Co.<br>Exhibitor: <a href='https://www.chinabeautyexpo.com/for-new-exhibitors/' target='_blank'>chinabeautyexpo.com/for-new-exhibitors</a>"
+    }
+  },
+  {
+    name: "Beautyworld Middle East",
+    fullName: "Beautyworld Middle East",
+    date: "2026-10-06",
+    dateLabel: "2026.10.06 – 10.08",
+    city: "Dubai, UAE",
+    region: "ME", regionLabel: "중동/아프리카",
+    size: 85291, sizeLabel: "85,291명 (2025)",
+    type: "trade", typeLabel: "트레이드쇼/엑스포",
+    tags: ["GCC 시장", "Dubai Derma 보완", "178개국"],
+    desc: "두바이 기반 중동 No.1 뷰티 트레이드쇼. Dubai Derma와 다른 시기·다른 톤으로 GCC 보완.",
+    match: "high", matchLabel: "매칭 84%",
+    url: "https://beautyworld-middle-east.ae.messefrankfurt.com/",
+    pricePublic: false,
+    detail: {
+      attendance: "<b>2025 (Oct 27-29, 29th edition): 85,291명, 178개국 (+31% 국제 YoY)</b><br>Dubai World Trade Centre",
+      exhibitors: "<b>2,500+ 출전사, 68개국 (+25% YoY)</b><br>• 22개 홀, 1.1M sq ft<br>카테고리: 코스메틱·스킨케어, 향수, 헤어·네일·살롱, 뷰티 테크, 퍼스널케어, 패키징, 공급망",
+      visitor: "바이어·딜러, 디스트리뷰터, 제조사, 호텔·스파 디벨로퍼, 리테일러·도매상, 컨설턴트·트레이너, 임포터·익스포터, 코스메톨로지스트, 뷰티·헤어 전문가, 트레이드 어소시에이션, 정부, 미디어. <b>Trade-only 18+</b>",
+      pricing: {
+        type: "비공개",
+        items: [
+          ["부스/스폰서십", "비공개 — 폼 요청"],
+          ["Messe Frankfurt Dubai 벤치마크 (raw)", "~$600-750 / ㎡"],
+          ["Shell scheme", "~$750-900 / ㎡"],
+          ["스폰서십 등급", "Title / Diamond / Principal / Platinum / Gold / Silver / Bronze"]
+        ]
+      },
+      contact: "Book your stand: <a href='https://beautyworld-middle-east.ae.messefrankfurt.com/dubai/en/forms/dl-bookingform.html' target='_blank'>beautyworld-middle-east.ae 폼</a>"
+    }
+  },
+  {
+    name: "Cosmoprof Worldwide Bologna",
+    fullName: "Cosmoprof Worldwide Bologna",
+    date: "2026-03-26",
+    dateLabel: "2026.03.26 – 03.29",
+    city: "Bologna, Italy",
+    region: "EU", regionLabel: "유럽",
+    size: 255000, sizeLabel: "255,000+ (2025)",
+    type: "trade", typeLabel: "트레이드쇼/엑스포",
+    tags: ["글로벌 B2B 1위", "150개국", "공식 등록비"],
+    desc: "글로벌 No.1 뷰티 B2B 트레이드쇼. 글로벌 디스트리뷰터·OEM 미팅에 압도적 효율.",
+    match: "high", matchLabel: "매칭 88%",
+    url: "https://www.cosmoprof.com/en/",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>2025 (56th edition): 255,000+ 뷰티 프로페셔널, 150개국 (+4.5% YoY)</b><br>• 21% 신규 방문자",
+      exhibitors: "<b>3,128 출전사, 65개국, 10,000+ 브랜드</b><br>• 78% 국제<br>• 29개 국가관<br>• 80개 바이어 델리게이션 (Italian Trade Agency 지원)<br>3개 살롱: Cosmopack · Cosmo Perfumery & Cosmetics · Cosmo Hair, Nail & Beauty Salon",
+      visitor: "리테일 바이어, 디스트리뷰터, 살롱·스파 전문가, 제조사 (코스메틱·헤어·네일·향수·공급망)",
+      pricing: {
+        type: "부분 공개",
+        items: [
+          ["필수 등록비 (flat)", "EUR €727 (보험·주차·뱃지 5개·카탈로그 등재)"],
+          ["공간 비용", "별도, 비공개 — 대기 리스트"],
+          ["3rd-party 빌더 견적 (build-out)", "EUR €399 / ㎡ 부터"],
+          ["산업 추정 raw space", "~EUR €350-500 / ㎡"]
+        ]
+      },
+      contact: "<a href='mailto:international@cosmoprof.it'>international@cosmoprof.it</a><br>BolognaFiere Cosmoprof S.p.a · Milan +39.02.796.420<br>Asia Pacific: <a href='mailto:cosmoprofasia-hk@informa.com'>cosmoprofasia-hk@informa.com</a><br>대기 리스트 폼: <a href='https://www.cosmoprof.com/en/exhibit/exhibit/' target='_blank'>cosmoprof.com/exhibit</a>"
+    }
+  },
+  {
+    name: "SAAM Conference",
+    fullName: "Scientific Academy of Aesthetic Medicine Conference & Exhibition",
+    date: "2026-11-05",
+    dateLabel: "2026.11.05 (워크샵) – 11.07",
+    city: "Riyadh, Saudi Arabia",
+    region: "ME", regionLabel: "중동/아프리카",
+    size: 3000, sizeLabel: "3,000+ HCP",
+    type: "hybrid", typeLabel: "하이브리드",
+    tags: ["사우디 진입", "Dubai Derma 보완", "5th edition"],
+    desc: "사우디 리야드 No.1 미용의학 컨퍼런스. Galderma·Allergan·Merz·Sinclair·Vivacy 등 글로벌 브랜드 다수 참여. Dubai Derma와 시기(11월) 보완.",
+    match: "high", matchLabel: "매칭 89%",
+    url: "https://saam.academy/",
+    pricePublic: false,
+    trackerKey: "SAAM 2026",
+    detail: {
+      attendance: "<b>3,000+ 헬스케어 전문가 (2025년 4th edition 기준)</b><br>• 2,000+명이 미용의학 커뮤니티 델리게이트<br>• 50+ 강연 및 핸즈온 워크샵<br>• 국제·국내 전문가 + 산업 리더<br>• 회장: Mohammad Alkhowailed, MD",
+      exhibitors: "<b>50+ 출전사 (2025)</b><br><b>주요 Elite 스폰서:</b> Galderma, Allergan, Merz, Sinclair, Vivacy (Stylage), Aventa, AME, Dermazone, Amico Group<br><b>Platinum:</b> Imdad, Novadrin, Vitatech, EMC, Amjad<br><b>Gold:</b> NAOS Ecobiology, Bayer, IPSEN, EGO Pharm, Rejupro, Devote 외 다수<br><b>Bronze에 한국 Dermakor 참여</b> — 한국 미용 기업 진입 사례<br><br><b>Scientific Partners:</b> SSDDS (사우디 피부과 학회), Kuwait Society, ICCE, IWCM, Sharm Derma Egypt 등",
+      visitor: "<b>주요 청중:</b> 사우디 및 GCC 미용의학 의사, 피부과 전문의, 성형외과의, 산업 리더, KOL<br>• 미용 더마톨로지, 레이저, 성형외과, 미용 약품 모두 커버<br>• 전시구역은 컨퍼런스룸 바로 외부 — 일 8시간 비 중단 노출",
+      pricing: {
+        type: "비공개 (티어 구조)",
+        items: [
+          ["부스/스폰서십 등급", "Elite / Platinum / Gold / Bronze"],
+          ["스폰서 혜택 (공통)", "전시공간 + 등록권 + 로고 노출 + 갈라 디너 초대 + 인쇄물 로고"],
+          ["맞춤 패키지", "제공 (전·중 노출 또는 특정 타겟 청중)"],
+          ["구체 가격", "비공개 — Exhibitor Brochure 요청"]
+        ]
+      },
+      contact: "Sponsor 등록: <a href='https://saam.academy/become-a-sponsor/' target='_blank'>saam.academy/become-a-sponsor</a><br>Sponsorship 페이지: <a href='https://saam.academy/sponsorship-opportunities/' target='_blank'>saam.academy/sponsorship-opportunities</a><br>Instagram: <a href='https://www.instagram.com/saam_academy/' target='_blank'>@saam_academy</a>"
+    }
+  },
+  {
+    name: "Cosmoprof North America",
+    fullName: "Cosmoprof North America Las Vegas",
+    date: "2026-07-13",
+    dateLabel: "2026.07.13 – 07.15",
+    city: "Las Vegas, USA",
+    region: "NA", regionLabel: "북미",
+    size: 26000, sizeLabel: "26,000+ (2024)",
+    type: "trade", typeLabel: "트레이드쇼/엑스포",
+    tags: ["북미+남미 B2B", "투명 가격", "B2B-only"],
+    desc: "북미·남미 시장 진입을 위한 Cosmoprof 자매 행사. Vegas Cosmetic Surgery와 시기·도시 시너지.",
+    match: "medium", matchLabel: "매칭 80%",
+    url: "https://www.cosmoprofnorthamerica.com/",
+    pricePublic: true,
+    detail: {
+      attendance: "<b>2025: 2,690 출전사 (Jul 15-17, Mandalay Bay)</b><br>2024 베이스라인: 26,000+ 명, 113개국<br>2025 방문자 총수 미공개 (3만+ 예상)",
+      exhibitors: "카테고리: 마감재 제품 (Cosmoprof) + 공급망 (Cosmopack) — 헤어케어, 스킨케어, 네일, 메이크업, 패키징, 원료<br>특별 구역: Discover Beauty, Discover Green, CBD Beauty, Tones of Beauty, Beauty Vanities",
+      visitor: "<b>엄격히 B2B만</b> — 디스트리뷰터, OTC 리테일러, 제조사, 라이센스 스타일리스트·에스테티션·네일 테크·메이크업 아티스트. <b>현금 판매·개인 판매 금지</b>",
+      pricing: {
+        type: "공개 (투명)",
+        items: [
+          ["Inline 12-23 ㎡", "$434 / ㎡ (12㎡ = $5,208)"],
+          ["Corner 12-23 ㎡", "$516 / ㎡ (12㎡ = $6,192)"],
+          ["Inline 24-71 ㎡", "$325 / ㎡ (24㎡ = $7,800)"],
+          ["Corner 24-71 ㎡", "$340 / ㎡ (24㎡ = $8,160)"],
+          ["Peninsula 36-71 ㎡", "$349 / ㎡ (36㎡ = $12,564)"],
+          ["Island 48-71 ㎡", "$355 / ㎡ (48㎡ = $17,040)"],
+          ["대형 아일랜드 (>71㎡)", "$293-322 / ㎡"],
+          ["On-floor 미팅룸 (48-100㎡)", "$250 / ㎡"],
+          ["Discover Beauty 12㎡", "$6,966"],
+          ["Discover Green/CBD Beauty", "$4,995"],
+          ["Tones of Beauty", "$4,500"],
+          ["※ 2021 가격 시트 기준", "현재 10-20% 상승 예상"]
+        ]
+      },
+      contact: "<a href='mailto:cosmoprofsales@informa.com'>cosmoprofsales@informa.com</a><br>+1.800.335.7469<br>Asia Pacific: <a href='mailto:cosmoprofasia-hk@informa.com'>cosmoprofasia-hk@informa.com</a> · +852.3709.49883"
+    }
+  }
+];
+
+const state = {
+  search: "",
+  region: "all",
+  type: "all",
+  price: "all",
+  sortBy: "match"
+};
+
+function parseMatch(label) {
+  const m = label.match(/(\d+)/);
+  return m ? parseInt(m[1]) : 0;
+}
+
+function renderCards() {
+  const grid = document.getElementById("grid");
+  const countEl = document.getElementById("resultCount");
+
+  let filtered = conferences.filter(c => {
+    if (state.region !== "all" && c.region !== state.region) return false;
+    if (state.type !== "all" && c.type !== state.type) return false;
+    if (state.price === "public" && !c.pricePublic) return false;
+    if (state.price === "gated" && c.pricePublic) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const haystack = (c.name + " " + c.fullName + " " + c.city + " " + c.tags.join(" ") + " " + c.desc).toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (state.sortBy === "match") return parseMatch(b.matchLabel) - parseMatch(a.matchLabel);
+    if (state.sortBy === "date") return a.date.localeCompare(b.date);
+    if (state.sortBy === "size") return b.size - a.size;
+    if (state.sortBy === "name") return a.name.localeCompare(b.name);
+    return 0;
+  });
+
+  countEl.textContent = `${filtered.length}개 학회 표시 중 (전체 ${conferences.length}개)`;
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty">검색 조건에 맞는 학회가 없습니다. 필터를 조정해 보세요.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map((c, idx) => {
+    const realIdx = conferences.indexOf(c);
+    const priceBadge = c.pricePublic
+      ? '<span class="badge-public">가격공개</span>'
+      : '<span class="badge-gated">문의필요</span>';
+    return `
+    <div class="card${(trackerLoaded && getTrackerPackages(c)) ? ' has-tracker' : ''}" data-idx="${realIdx}">
+      <div class="card-header">
+        <div>
+          <div class="card-name">${c.name}</div>
+        </div>
+        <span class="match-score ${c.match}">${c.matchLabel}</span>
+      </div>
+      <div class="card-meta">
+        <span class="meta-item"><span class="icon">📅</span>${c.dateLabel}</span>
+        <span class="meta-item"><span class="icon">📍</span>${c.city}</span>
+      </div>
+      <div class="card-tags">
+        <span class="tag region-${c.region.toLowerCase()}">${c.regionLabel}</span>
+        <span class="tag">${c.typeLabel}</span>
+        ${c.tags.slice(0,2).map(t => `<span class="tag">${t}</span>`).join("")}
+        ${(trackerLoaded && getTrackerPackages(c)) ? '<span class="tag tracker-tag">&#x1F4CA; Tracker</span>' : ""}
+      </div>
+      <div class="card-desc">${c.desc}</div>
+      <div class="card-footer">
+        <span style="font-size:12px; color:#5a6878;">${priceBadge}</span>
+        <span class="card-size">${c.sizeLabel}</span>
+      </div>
+      <div class="card-details-hint">▼ 클릭하면 상세 정보 ▼</div>
+    </div>
+    `;
+  }).join("");
+
+  // Attach card click listeners
+  document.querySelectorAll(".card").forEach(card => {
+    card.addEventListener("click", () => {
+      const idx = parseInt(card.dataset.idx);
+      openModal(conferences[idx]);
+    });
+  });
+}
+
+function openModal(c) {
+  const overlay = document.getElementById("modalOverlay");
+  document.getElementById("modalTitle").textContent = c.name;
+  document.getElementById("modalSubtitle").textContent = c.fullName;
+  document.getElementById("modalMeta").innerHTML = `
+    <span class="modal-meta-item">📅 ${c.dateLabel}</span>
+    <span class="modal-meta-item">📍 ${c.city}</span>
+    <span class="modal-meta-item">👥 ${c.sizeLabel}</span>
+    <span class="modal-meta-item">⭐ ${c.matchLabel}</span>
+  `;
+
+  const priceBadge = c.pricePublic
+    ? '<span class="badge-public">공개</span>'
+    : '<span class="badge-gated">비공개 (문의)</span>';
+
+  const priceRows = c.detail.pricing.items.map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v}</td></tr>`
+  ).join("");
+
+  const trackerPackages = getTrackerPackages(c);
+  const trackerSectionHtml = trackerLoaded ? renderTrackerSection(trackerPackages) : "";
+  document.getElementById("modalBody").innerHTML = trackerSectionHtml + `
+    <div class="detail-section">
+      <h4><span class="num">1</span>2025년 참가자 데이터</h4>
+      <div class="detail-content">${c.detail.attendance}</div>
+    </div>
+    <div class="detail-section">
+      <h4><span class="num">2</span>Exhibitor 정보</h4>
+      <div class="detail-content">${c.detail.exhibitors}</div>
+    </div>
+    <div class="detail-section">
+      <h4><span class="num">3</span>Visitor 성격</h4>
+      <div class="detail-content">${c.detail.visitor}</div>
+    </div>
+    <div class="detail-section">
+      <h4><span class="num">4</span>가격 정보 ${priceBadge}</h4>
+      <div class="detail-content">
+        <table class="price-table">${priceRows}</table>
+      </div>
+    </div>
+    <div class="detail-section">
+      <h4><span class="num">5</span>Sponsorship 문의처</h4>
+      <div class="contact-box">${c.detail.contact}</div>
+    </div>
+    <div class="detail-section">
+      <h4><span class="num">6</span>공식 사이트</h4>
+      <div class="detail-content">
+        <a href="${c.url}" target="_blank" rel="noopener" style="color:#4a90e2; text-decoration:none; font-weight:500;">${c.url} →</a>
+      </div>
+    </div>
+  `;
+
+  overlay.classList.add("active");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("active");
+  document.body.style.overflow = "";
+}
+
+document.getElementById("modalClose").addEventListener("click", closeModal);
+document.getElementById("modalOverlay").addEventListener("click", (e) => {
+  if (e.target.id === "modalOverlay") closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+});
+
+document.getElementById("totalCount").textContent = conferences.length;
+
+document.getElementById("search").addEventListener("input", e => {
+  state.search = e.target.value;
+  renderCards();
+});
+
+document.getElementById("sortBy").addEventListener("change", e => {
+  state.sortBy = e.target.value;
+  renderCards();
+});
+
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const filter = chip.dataset.filter;
+    const value = chip.dataset.value;
+    document.querySelectorAll(`.chip[data-filter="${filter}"]`).forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    state[filter] = value;
+    renderCards();
+  });
+});
+
+// ── Sponsorship Tracker ──────────────────────────────
+const TRACKER_URL = 'https://script.google.com/macros/s/AKfycbwF2dgmaRLoCJNWoZmwQ1Za7VrWz017yTQAuOfnpwGnzxsI1AKnU8qMN4tf44OJdJAK/exec';
+let trackerByConference = {};
+let trackerLoaded = false;
+const trackerConferenceMeta = {
+  'GAS-2026':          { name:'GAS 2026', region:'AP', regionLabel:'아시아 태평양', city:'India', type:'academic', typeLabel:'학술 학회', desc:'인도 피부과 학회(GAS). Diamond/Gold/Silver 스폰서십 패키지 보유.' },
+  'SHARM DERMA 2026':  { name:'Sharm Derma 2026', region:'ME', regionLabel:'중동/아프리카', city:'Sharm El-Sheikh, Egypt', type:'hybrid', typeLabel:'하이브리드', desc:'이집트 더마톨로지 컨퍼런스. Strategic/Diamond/Platinum/Gold/Silver 패키지.' },
+  'MEIDAM AFRICA 2026':{ name:'MEIDAM Africa 2026', region:'ME', regionLabel:'중동/아프리카', city:'Morocco', type:'hybrid', typeLabel:'하이브리드', desc:'모로코 개최 중동·아프리카 더마톨로지 학회. Diamond~Table-Top 패키지.' },
+  'CDSI 2026':         { name:'CDSI 2026', region:'AP', regionLabel:'아시아 태평양', city:'India', type:'academic', typeLabel:'학술 학회', desc:'인도 피부과 학회(CDSI). Diamond~Bronze + 부스 패키지.' },
+  'TAS 2026':          { name:'TAS 2026', region:'EU', regionLabel:'유럽', city:'UK', type:'academic', typeLabel:'학술 학회', desc:'영국 더마톨로지 학회(TAS). Platinum/Gold/Silver 스폰서십 및 세션 패키지.' },
+};
+function getTrackerPackages(c) {
+  const key = c.trackerKey || null;
+  if (!key) return null;
+  return trackerByConference[key] || null;
+}
+function renderTrackerSection(packages) {
+  if (!packages || !packages.length) return '';
+  const rows = packages.map(p => {
+    const t = p['Type']||'–', cur = p['Currency']||'', amt = p['Amount']?Number(p['Amount']).toLocaleString():'–';
+    const krw = p['KRW']?String(p['KRW']).replace(/\B(?=(\d{3})+(?!\d))/g,','):'–';
+    const ben = (p['Benefits']||'').substring(0,120) + ((p['Benefits']||'').length>120?'…':'');
+    return `<tr><td>${t}</td><td class="col-amount">${cur} ${amt}</td><td class="col-krw">₩${krw}</td><td class="tracker-benefits-cell">${ben}</td></tr>`;
+  }).join('');
+  return `<div class="detail-section"><h4 style="color:#1a73e8">📊 Sponsorship Tracker 패키지</h4><div class="detail-content"><div class="tracker-section-box">Google Sheets Sponsorship Tracker에서 실시간으로 불러온 데이터입니다.</div><table class="tracker-table" style="margin-top:12px"><thead><tr><th>패키지</th><th style="text-align:right">금액</th><th style="text-align:right">원화(KRW)</th><th>주요 혜택</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function addTrackerOnlyConferences() {
+  const existingKeys = new Set(conferences.map(c=>c.trackerKey).filter(Boolean));
+  Object.entries(trackerByConference).forEach(([confName, rows]) => {
+    if (existingKeys.has(confName)) return;
+    const meta = trackerConferenceMeta[confName];
+    if (!meta) return;
+    const amounts = rows.map(r=>Number(String(r['KRW']||'').replace(/,/g,''))).filter(n=>n>0);
+    conferences.push({
+      name:meta.name, fullName:confName,
+      date:(rows[0]['Date']||'2026-12-31').toString().substring(0,10),
+      dateLabel:(rows[0]['Date']||'2026').toString().substring(0,10),
+      city:meta.city, region:meta.region, regionLabel:meta.regionLabel,
+      size:1000, sizeLabel:'규모 확인 필요',
+      type:meta.type, typeLabel:meta.typeLabel,
+      tags:['Tracker 등록', rows.length+'개 패키지'],
+      desc:meta.desc, match:'tracker-only', matchLabel:'Tracker',
+      url:'#', pricePublic:true, trackerKey:confName, isTrackerOnly:true,
+      detail:{
+        attendance:'학회 홈페이지 또는 Sponsorship 담당자에게 문의하세요.',
+        exhibitors:'–', visitor:'–',
+        pricing:{type:'공개(Tracker)',items:[['KRW 범위', amounts.length?Math.min(...amounts).toLocaleString()+' ~ '+Math.max(...amounts).toLocaleString()+' 원':'–']]},
+        contact:'Sponsorship Tracker 데이터를 참고하세요.'
+      }
+    });
+  });
+  document.getElementById('totalCount').textContent = conferences.length;
+}
+async function loadTrackerData() {
+  try {
+    const res = await fetch(TRACKER_URL);
+    const data = await res.json();
+    data.forEach(row => {
+      const conf = row['Conference'];
+      if (!conf) return;
+      if (!trackerByConference[conf]) trackerByConference[conf] = [];
+      trackerByConference[conf].push(row);
+    });
+    trackerLoaded = true;
+    addTrackerOnlyConferences();
+    renderCards();
+  } catch(e) { console.warn('Tracker load failed:', e); }
+}
+
+renderCards();
+loadTrackerData();
+</script>
+
+</body>
+</html>
